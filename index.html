@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Trazo3D · Generador de STL para sellos e impresión 3D</title>
+    <meta
+      name="description"
+      content="Diseña sellos de estampado con texto en relieve y descarga el STL listo para imprimir en 3D. Todo se genera en tu navegador."
+    />
+    <meta name="theme-color" content="#0a0c10" />
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="css/styles.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./vendor/three.module.js",
+          "three/addons/": "./vendor/addons/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div class="app">
+      <header class="app-header">
+        <a class="brand" href="./" aria-label="Trazo3D, inicio">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 3 28 10v12l-12 7L4 22V10l12-7Z" />
+              <path d="M4 10l12 7 12-7M16 17v12" />
+              <path d="M11 8.5h10" opacity=".55" />
+            </svg>
+          </span>
+          <span class="brand-text">
+            <strong>Trazo3D</strong>
+            <small>Generador STL</small>
+          </span>
+        </a>
+
+        <div class="header-actions">
+          <span class="header-chip">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="5" y="10" width="14" height="10" rx="2" />
+              <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+            </svg>
+            100% en tu navegador
+          </span>
+          <button class="icon-btn" id="help-btn" type="button" aria-label="Cómo funciona" title="Cómo funciona">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M9.6 9.2a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .9-1 1.5v.5" />
+              <circle cx="12" cy="17" r=".7" fill="currentColor" stroke="none" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <aside class="panel" aria-label="Controles de diseño">
+          <section class="panel-section" id="text-section">
+            <div class="section-head">
+              <span class="step">01</span>
+              <h2>Texto</h2>
+            </div>
+
+            <div class="text-field">
+              <textarea
+                id="text-input"
+                rows="2"
+                maxlength="48"
+                spellcheck="false"
+                autocomplete="off"
+                aria-label="Texto del sello"
+                placeholder="Escribe tu texto…"
+              >HOLA</textarea>
+              <span class="char-count" id="char-count">4 / 48</span>
+            </div>
+
+            <div class="presets" id="presets" aria-label="Textos de ejemplo">
+              <button type="button" class="preset" data-text="HOLA">HOLA</button>
+              <button type="button" class="preset" data-text="GRACIAS">GRACIAS</button>
+              <button type="button" class="preset" data-text="HECHO A MANO">HECHO A MANO</button>
+              <button type="button" class="preset" data-text="MI NOMBRE">MI NOMBRE</button>
+            </div>
+
+            <div id="text-controls" class="controls"></div>
+          </section>
+
+          <section class="panel-section" id="font-section">
+            <div class="section-head">
+              <span class="step">02</span>
+              <h2>Tipografía</h2>
+              <span class="section-hint" id="font-count">10 estilos</span>
+            </div>
+            <div id="font-grid" class="font-grid" role="group" aria-label="Estilos de tipografía"></div>
+          </section>
+
+          <section class="panel-section">
+            <div class="section-head">
+              <span class="step">03</span>
+              <h2>Objeto</h2>
+            </div>
+            <div id="model-grid" class="model-grid" role="group" aria-label="Tipo de objeto"></div>
+            <p class="model-description" id="model-description"></p>
+          </section>
+
+          <section class="panel-section">
+            <div class="section-head">
+              <span class="step">04</span>
+              <h2>Ajustes</h2>
+              <span class="section-hint" id="settings-hint">Sello</span>
+              <button type="button" class="text-btn" id="reset-settings">Restablecer</button>
+            </div>
+            <div id="model-settings" class="controls"></div>
+          </section>
+
+          <div class="panel-foot">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v3M12 18v3M3 12h3M18 12h3" />
+              <circle cx="12" cy="12" r="4.5" />
+            </svg>
+            <p>
+              Consejo: imprime el sello con el relieve hacia arriba. Es un modelo
+              de una sola pieza y no necesita soportes.
+            </p>
+          </div>
+        </aside>
+
+        <section class="stage" id="stage" aria-label="Previsualización 3D">
+          <div class="viewport" id="viewport"></div>
+
+          <div class="stage-top">
+            <div class="stats" id="stats" hidden>
+              <span class="stat">
+                <span class="stat__label">Tamaño</span>
+                <span class="stat__value" id="stat-size">—</span>
+              </span>
+              <span class="stat">
+                <span class="stat__label">Triángulos</span>
+                <span class="stat__value" id="stat-triangles">—</span>
+              </span>
+              <span class="stat" title="Estimación con PLA a 1,24 g/cm³; puede variar por el solapamiento de piezas.">
+                <span class="stat__label">Volumen aprox.</span>
+                <span class="stat__value" id="stat-volume">—</span>
+              </span>
+              <span class="stat" title="Estimación con PLA a 1,24 g/cm³.">
+                <span class="stat__label">Peso aprox.</span>
+                <span class="stat__value" id="stat-weight">—</span>
+              </span>
+            </div>
+            <div class="model-badge" id="model-badge" hidden></div>
+          </div>
+
+          <div class="stage-empty" id="stage-empty" aria-live="polite">
+            <div class="empty-illustration" aria-hidden="true">
+              <svg viewBox="0 0 140 140" width="140" height="140" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+                <ellipse cx="70" cy="116" rx="42" ry="9" opacity=".18" fill="currentColor" stroke="none" />
+                <path d="M70 12 112 36v52l-42 24-42-24V36l42-24Z" opacity=".38" />
+                <path d="M28 36l42 24 42-24M70 60v52" opacity=".28" />
+                <path d="M70 24 104 43v42L70 104 36 85V43l34-19Z" opacity=".55" />
+                <text x="70" y="74" text-anchor="middle" font-family="'Trazo Display', Impact, sans-serif" font-size="34" fill="currentColor" stroke="none" opacity=".9">Aa</text>
+              </svg>
+            </div>
+            <h3 id="empty-title">Tu sello aparecerá aquí</h3>
+            <p id="empty-text">Escribe un texto y elige una tipografía para empezar.</p>
+          </div>
+
+          <div class="stage-loading" id="stage-loading" hidden role="status">
+            <span class="spinner" aria-hidden="true"></span>
+            <span>Cargando tipografía…</span>
+          </div>
+
+          <div class="stage-toolbar">
+            <div class="toolbar-group">
+              <button type="button" class="tool-btn" id="view-reset" title="Centrar la vista" aria-label="Centrar la vista">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="7" />
+                  <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+                  <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" />
+                </svg>
+              </button>
+              <button type="button" class="tool-btn" id="view-top" title="Vista superior" aria-label="Vista superior">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
+                  <circle cx="12" cy="12" r="2.6" />
+                </svg>
+              </button>
+              <button type="button" class="tool-btn" id="view-rotate" title="Auto-rotar" aria-label="Auto-rotar" aria-pressed="false">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M20 11a8 8 0 1 0-2.4 6.8" />
+                  <path d="M20 4v7h-7" />
+                </svg>
+              </button>
+              <button type="button" class="tool-btn" id="view-wireframe" title="Ver aristas" aria-label="Ver aristas" aria-pressed="false">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3 21 8v8l-9 5-9-5V8l9-5Z" />
+                  <path d="M3 8l9 5 9-5M12 13v8" />
+                </svg>
+              </button>
+              <button type="button" class="tool-btn is-active" id="view-grid" title="Mostrar rejilla" aria-label="Mostrar rejilla" aria-pressed="true">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="4" y="4" width="16" height="16" rx="2" />
+                  <path d="M4 10h16M4 15h16M10 4v16M15 4v16" />
+                </svg>
+              </button>
+            </div>
+
+            <button type="button" class="download-btn" id="download-btn" disabled>
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v12" />
+                <path d="m7 10 5 5 5-5" />
+                <path d="M4 21h16" />
+              </svg>
+              <span id="download-label">Descargar STL</span>
+            </button>
+          </div>
+
+          <p class="stage-hint">Arrastra para girar · Rueda para acercar · Ctrl + Enter para regenerar</p>
+        </section>
+      </main>
+    </div>
+
+    <dialog class="help-dialog" id="help-dialog">
+      <form method="dialog" class="dialog-form">
+        <button class="dialog-close" id="help-close" aria-label="Cerrar ayuda" type="submit">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="m6 6 12 12M18 6 6 18" />
+          </svg>
+        </button>
+      </form>
+
+      <span class="dialog-eyebrow">Guía rápida</span>
+      <h2>De una idea a la impresora</h2>
+      <p class="dialog-intro">
+        Trazo3D convierte tu texto en geometría real y lo exporta como STL
+        binario, en milímetros y con el eje Z hacia arriba.
+      </p>
+
+      <ol class="help-steps">
+        <li>
+          <span>1</span>
+          <div><strong>Escribe y elige estilo</strong><p>Prueba distintas tipografías y tamaños. La previsualización se actualiza sola.</p></div>
+        </li>
+        <li>
+          <span>2</span>
+          <div><strong>Ajusta el objeto</strong><p>Cambia la forma de la base, el relieve, el margen o añade un marco.</p></div>
+        </li>
+        <li>
+          <span>3</span>
+          <div><strong>Descarga e imprime</strong><p>Pulsa «Descargar STL» y abre el archivo en tu laminador favorito.</p></div>
+        </li>
+      </ol>
+
+      <div class="dialog-tip">
+        <strong>Recomendaciones de impresión</strong>
+        <ul>
+          <li>Capa de 0,16–0,20 mm y 3–4 perímetros para un relieve duradero.</li>
+          <li>Imprime con el texto hacia arriba; no necesitas soportes.</li>
+          <li>Para estampar en arcilla, cuero o fondant, usa el texto espejado.</li>
+        </ul>
+      </div>
+
+      <p class="dialog-privacy">
+        Todo se calcula en tu navegador. Tus textos y modelos no se envían a
+        ningún servidor.
+      </p>
+    </dialog>
+
+    <div class="toast-stack" id="toast-stack" aria-live="polite" aria-atomic="false"></div>
+
+    <script type="module" src="js/main.js"></script>
+  </body>
+</html>
